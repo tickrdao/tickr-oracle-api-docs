@@ -106,7 +106,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 </ol>
 
 <h3 id="signed-report">A real signed report</h3>
-<p>This is a report the new stack pushed after the USDT switch of 2026-11-26: the <code>pushBatch</code> call in transaction <code>0x2b698ac550feb9618f855177db8cc259b8c10a94f8f0961d181be75739d194a4</code>, block 18737182, chain 84257. It is shown as the signed part of a <code>GET /v1/reports/latest</code> response, without the unsigned <code>watermark</code> and <code>labels</code>. Use it to test steps 2 to 4. The digest must match, the signer must recover as <code>0xf78c522598a39d78e594a4815b2f4821d1cab79f</code> (the <code>activeSigner()</code> at that block), and both proofs must reach <code>feedsRoot</code>. The report expired long ago, so step 6 rejects it.</p>
+<p>This report is from the two-feed set of 26 Nov, so it carries 2 leaves. It is a report the new stack pushed after the USDT switch of 2026-11-26: the <code>pushBatch</code> call in transaction <code>0x2b698ac550feb9618f855177db8cc259b8c10a94f8f0961d181be75739d194a4</code>, block 18737182, chain 84257. It is shown as the signed part of a <code>GET /v1/reports/latest</code> response, without the unsigned <code>watermark</code> and <code>labels</code>. Use it to test steps 2 to 4. The digest must match, the signer must recover as <code>0xf78c522598a39d78e594a4815b2f4821d1cab79f</code> (the <code>activeSigner()</code> at that block), and both proofs must reach <code>feedsRoot</code>. The report expired long ago, so step 6 rejects it.</p>
 <pre id="signed-report-example">{
   "header": {
     "protocolVersion": 1,
@@ -164,19 +164,31 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 }</pre>
 
 <h2 id="contracts">On-chain contracts (testnet, chain 84257)</h2>
-<p>These are the contracts deployed in the window of 2026-11-26 (see <a href="#redeploy-2026-11-26">the USDT switch and the window</a>).</p>
+<p>These are the contracts deployed in the window of 2026-11-26 (see <a href="#redeploy-2026-11-26">the USDT switch and the window</a>). The <a href="#switch-2026-12-01">10-feed switch of 2026-12-01</a> kept them.</p>
 <table>
   <tr><td>OracleVerifier</td><td><code>0x43a6fd60c7ccef557c32a03fb2b75f5b93fe593a</code></td><td>It verifies the signed reports and also stores them, so read prices here.</td></tr>
   <tr><td>OracleAdmin</td><td><code>0x9198d659d0d90df331971dbc34a084feec9c9f6d</code></td><td>It holds the roles, the active epoch, the signer and the feed config.</td></tr>
   <tr><td>Signer</td><td><code>0xf78c522598a39d78e594a4815b2f4821d1cab79f</code></td><td>The report signer, <code>activeSigner()</code> on the OracleAdmin.</td></tr>
 </table>
-<p>Feeds and their Chainlink-style AggregatorV3Adapter contracts. Both feeds are quoted in USDT.</p>
+<p>All 10 feeds are quoted in USDT. Each feed has a Chainlink-style AggregatorV3Adapter contract once it is deployed. The allowed venues are the venues whose quotes a report for that feed may use; the mask is <code>allowedSourceMask</code>, with Binance as bit 0, Hyperliquid as bit 1, Bybit as bit 2 and OKX as bit 3.</p>
 <table>
-  <tr><th>Feed</th><th>Feed ID</th><th>Adapter</th></tr>
-  <tr><td>BTC/USDT</td><td><code>0x78ff1016685c971ce4f08ba83ba46e8e6e818ba64713bc821544ad471dadb72f</code></td><td>BTC/USDT adapter <code>0x8f8b94768661379977720166719bba93be257c33</code></td></tr>
-  <tr><td>ETH/USDT</td><td><code>0x3f30cbb3d4e34ab82b68a0bd6693038861d0969e3a8800acd137d6aeb1e19cf3</code></td><td>ETH/USDT adapter <code>0xc5e73a2b33413053613cc97d0734a1ada8fcce3b</code></td></tr>
+  <tr><th>Feed</th><th>Feed ID</th><th>Decimals</th><th>Market type</th><th>Allowed venues</th><th>Adapter</th></tr>
+  <tr><td>BTC/USDT</td><td><code>0x78ff1016685c971ce4f08ba83ba46e8e6e818ba64713bc821544ad471dadb72f</code></td><td>8</td><td>perpetual futures</td><td>Binance, Hyperliquid, Bybit, OKX (mask 15)</td><td>BTC/USDT adapter <code>0x8f8b94768661379977720166719bba93be257c33</code></td></tr>
+  <tr><td>ETH/USDT</td><td><code>0x3f30cbb3d4e34ab82b68a0bd6693038861d0969e3a8800acd137d6aeb1e19cf3</code></td><td>8</td><td>perpetual futures</td><td>Binance, Hyperliquid, Bybit, OKX (mask 15)</td><td>ETH/USDT adapter <code>0xc5e73a2b33413053613cc97d0734a1ada8fcce3b</code></td></tr>
+  <tr><td>SNDK/USDT</td><td><code>0xa14d0e0ae1ad827beb19a0f51c8232012bdba239a8deb29c79ddae180ac81195</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>KSHYNIX/USDT</td><td><code>0x6ade70888453b0550f293fbef7f573730707a9670882637aaa07604b7b2a53f2</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>NVDA/USDT</td><td><code>0x00fb2525722467e3c0e0f096de9dd2d38f30812b38d395c83867e40e8e773ebd</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>SOXL/USDT</td><td><code>0xf649278359368f0d9932cd82052e1d9ca5bffe1d8c8286795f04882ecc9e2875</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>HYUNDAI/USDT</td><td><code>0xc133d084f52a1118679390c4d225034e54bbd126dc326038dbd2253de8298a29</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>KSTR/USDT</td><td><code>0x44bbe34a7646428a968da6e86d1c94f0c4720f62e3bb8d3cd6d345a8a9f1333c</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>XAU/USDT</td><td><code>0x88f15bdda23653ca12d59ab049dfd959a272a5e783283d80df165db7142cf786</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>CL/USDT</td><td><code>0x314229051c789053bc1eaedb35169afbbc1a05cb36a2072bd97c6965a74df795</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
 </table>
-<p>Each adapter reads the OracleVerifier above and returns 8 decimals. Call <code>latestRoundData()</code>. It returns a price only while the OracleVerifier says that price is usable; otherwise it reverts with <code>ExpiredReport</code>, <code>UnusableFeed</code> or <code>NoDataPresent</code>. It also reverts with <code>PriceBelowOneE8</code> or <code>PriceExceedsUint64</code> when the converted price rounds to zero or exceeds <code>uint64</code>, and with <code>RoundIdOverflow</code> when the epoch or sequence is too large for the round ID. The adapter serves the current round only, the round ID that <code>latestRoundData()</code> returns: <code>getRoundData</code> for any other round reverts with <code>NoDataPresent</code>. <code>latestUsableUntil()</code> returns the current round and the second at which its price stops being usable.</p>
+<p>Reads from the API and the OracleVerifier give <code>priceWad</code> with 18 decimals (see <a href="#prices">Prices</a>). An adapter returns 8 decimals.</p>
+<p>The adapters for the 8 new feeds are not deployed yet. They follow in a second docs update. Until then, read those feeds from the OracleVerifier with <code>getUsablePrice(feedId)</code>, or through the API.</p>
+<p>Each of the 8 new feeds has three allowed venues: Binance, Bybit and OKX. A report for one of them can carry a price from two of its three venues, when the third has no usable quote at that moment. A VALID leaf always has at least two venues in <code>sourceMask</code>.</p>
+<p>HYUNDAI/USDT and KSTR/USDT trade thinly at quiet market times. Then a read of either feed can be refused: the OracleVerifier reverts with <code>UnusableFeed</code> or <code>ExpiredReport</code>, and the API can answer <code>GET /v1/reports/latest?feed_id=&lt;feed ID&gt;</code> or <code>GET /v1/onchain/&lt;feed ID&gt;</code> for it with 404 and the error <code>NoUsableReport</code>, or answer <code>GET /v1/onchain/&lt;feed ID&gt;</code> with <code>usableNow</code> false. Handle a refusal as "no price now" and read again later.</p>
+<p>Each deployed adapter reads the OracleVerifier above and returns 8 decimals. Call <code>latestRoundData()</code>. It returns a price only while the OracleVerifier says that price is usable; otherwise it reverts with <code>ExpiredReport</code>, <code>UnusableFeed</code> or <code>NoDataPresent</code>. It also reverts with <code>PriceBelowOneE8</code> or <code>PriceExceedsUint64</code> when the converted price rounds to zero or exceeds <code>uint64</code>, and with <code>RoundIdOverflow</code> when the epoch or sequence is too large for the round ID. The adapter serves the current round only, the round ID that <code>latestRoundData()</code> returns: <code>getRoundData</code> for any other round reverts with <code>NoDataPresent</code>. <code>latestUsableUntil()</code> returns the current round and the second at which its price stops being usable.</p>
 
 <h2 id="oracle-adapter">Optional: the oracle adapter (batch-bound reads)</h2>
 <p><strong>Status: ready, not enabled.</strong> The oracle adapter is deployed and bound to the verifier. No gateway is enabled on it. So while the OracleVerifier has a latest report and the OracleAdmin is neither halted nor revoked, its price read returns <code>SnapshotMismatch</code> for every priced operation class. Before those checks pass, it returns <code>NoCanonicalReport</code> or <code>Halted</code>, in the check order below. A gateway is enabled on request.</p>
@@ -199,6 +211,34 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
   <li>A report that the publisher sends straight to the OracleVerifier becomes the latest there, but it is not admitted to the adapter. The adapter's reads then revert with <code>SnapshotMismatch</code> until the gateway admits that report.</li>
   <li>To enable a gateway, the adapter's admin calls <code>setGateway</code> with the gateway's address, and the OracleAdmin's admin grants the adapter the publisher role. Without that role the OracleVerifier refuses the admission with <code>UnauthorizedGateway</code>.</li>
 </ul>
+<h2 id="switch-2026-12-01">The 10-feed switch of 2026-12-01</h2>
+<p>On 2026-12-01 the oracle went from 2 feeds to 10. What changed for you:</p>
+<ul>
+  <li>There are 10 feeds: BTC/USDT, ETH/USDT and 8 new feeds, SNDK/USDT, KSHYNIX/USDT, NVDA/USDT, SOXL/USDT, HYUNDAI/USDT, KSTR/USDT, XAU/USDT and CL/USDT. Their feed IDs are in <a href="#contracts">the feed table</a>.</li>
+  <li>The BTC/USDT and ETH/USDT feed IDs did not change, and their adapters did not change.</li>
+  <li>The OracleVerifier and the OracleAdmin did not change.</li>
+  <li>The config version and the config hash changed. Read both from the OracleAdmin, <code>configVersion()</code> and <code>configHash()</code>, as step 1 of <a href="#verify">Verify a report</a> says, never from a saved copy.</li>
+  <li>The adapters for the 8 new feeds are not deployed yet. They follow in a second docs update.</li>
+</ul>
+<h3 id="read-a-new-feed">Read a new feed</h3>
+<p>If you already read BTC/USDT and ETH/USDT through the API or the OracleVerifier, a new feed needs only its feed ID. If you read them through their adapters, read the 8 new feeds through the API or the OracleVerifier until their adapters are deployed. The examples use NVDA/USDT; put any feed ID from the table in its place.</p>
+<ul>
+  <li>REST: <code>GET /v1/feeds</code> lists all 10 feeds. Each entry has <code>feedId</code>, <code>status</code>, <code>allowedSourceMask</code>, <code>allowedReceiveOnlyMask</code> and <code>configVersion</code>.</li>
+  <li>REST: <code>GET /v1/reports/latest?feed_id=0x00fb2525722467e3c0e0f096de9dd2d38f30812b38d395c83867e40e8e773ebd</code> returns the latest signed report for that feed.</li>
+  <li>REST: <code>GET /v1/onchain/0x00fb2525722467e3c0e0f096de9dd2d38f30812b38d395c83867e40e8e773ebd</code> returns the state the OracleVerifier accepted for that feed.</li>
+  <li>WebSocket: send a subscribe frame that names the new feed ID, alone or together with BTC/USDT and ETH/USDT, up to 32 feeds in one subscription. Leaves and labels cover only the subscribed feeds.</li>
+  <li>On chain: call <code>getUsablePrice(feedId)</code> on the OracleVerifier above with the new feed ID. It returns <code>priceWad</code>, <code>observedAtUs</code>, <code>status</code> and the deadline second. It reverts with <code>UnknownFeed</code>, <code>UnusableFeed</code> or <code>ExpiredReport</code> when it has no usable price, so handle a revert.</li>
+</ul>
+<p>A subscribe frame for NVDA/USDT:</p>
+<pre>{
+  "type": "subscribe",
+  "subscriptionId": "nvda",
+  "feeds": [
+    "0x00fb2525722467e3c0e0f096de9dd2d38f30812b38d395c83867e40e8e773ebd"
+  ]
+}</pre>
+<p>Check every report as <a href="#verify">Verify a report</a> says, with the signer, the chain ID and the OracleVerifier pinned from this page. A report for the 10-feed set has <code>feedCount</code> 10.</p>
+
 <h2 id="redeploy-2026-11-26">The USDT switch of 2026-11-26 and the window</h2>
 <p>In the USDT switch of 2026-11-26 the feeds moved to USDT quotes: BTC/USDT and ETH/USDT replace BTC/USDC and ETH/USDC, with new feed IDs. The contracts were then redeployed at the latest code. The window below means the redeploy window of that day: the halt of the old OracleAdmin, the switch of the API host, and the resume on the new OracleAdmin. The tables above name the new contracts and feed IDs.</p>
 <p>The USDT switch of 2026-11-26 changed the config version and the config hash. Read both from the OracleAdmin, <code>configVersion()</code> and <code>configHash()</code>, as step 1 of <a href="#verify">Verify a report</a> says, never from a saved copy.</p>
