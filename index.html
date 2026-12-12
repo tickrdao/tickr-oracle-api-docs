@@ -139,7 +139,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 </ol>
 
 <h3 id="signed-report">A real signed report</h3>
-<p>This is a real report from the two-feed set of 26 Nov, so it has 2 leaves. It is the <code>pushBatch</code> call in transaction <code>0x2b698ac550feb9618f855177db8cc259b8c10a94f8f0961d181be75739d194a4</code>, block 18737182, chain 84257. It is the signed part of a <code>GET /v1/reports/latest</code> response, without the unsigned <code>watermark</code> and <code>labels</code>.</p>
+<p>This is a real report from the two-feed set of 26 Nov, so it has 2 leaves. The new stack pushed it with the <code>pushBatch</code> call in transaction <code>0x2b698ac550feb9618f855177db8cc259b8c10a94f8f0961d181be75739d194a4</code>, block 18737182, chain 84257. It is the signed part of a <code>GET /v1/reports/latest</code> response, without the unsigned <code>watermark</code> and <code>labels</code>.</p>
 <p>Use it to test steps 2 to 4:</p>
 <ul>
   <li>The digest must match.</li>
@@ -265,8 +265,9 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 }</pre>
 <p>Check every report as <a href="#verify">Verify a report</a> says, with the signer, the chain ID and the OracleVerifier pinned from this page. A report for the 10-feed set has <code>feedCount</code> 10.</p>
 
-<h2 id="ws-resume">Resume a WebSocket subscription</h2>
-<p>The resume frames are in the <a href="ws.html">WebSocket reference</a>. The answer to a resume cursor depends on where the cursor falls in the server's store:</p>
+<h2 id="ws-resume">Resume with a cursor from before 2026-11-26</h2>
+<p>The general resume frames are in the <a href="ws.html">WebSocket reference</a>.</p>
+<p>A resume with a cursor from before the redeploy of 2026-11-26 never gets a report from before it. No answer marks the cursor as old, so a stale cursor can replay or go live with no warning. The answer depends on where the cursor falls in the new store:</p>
 <table>
   <tr><th>Cursor</th><th>Answer</th></tr>
   <tr><td>The store is empty.</td><td><code>BackfillUnavailable</code> with reason <code>empty_journal</code>, then the latest report as a <code>snapshot</code> frame only if one exists, then <code>live</code>. Do not wait for a report that may not come.</td></tr>
@@ -278,7 +279,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 </table>
 <ul>
   <li>A replayed report that fails its check is an error to the client.</li>
-  <li>A latest report that fails its check is logged and not sent. The server sends its last accepted report instead, if it has one.</li>
+  <li>A latest report that fails its check is logged and not sent. The server sends its last accepted report instead, if it has one, and that report is always one of the new stack.</li>
   <li>A long replay can end with a <code>SlowConsumer</code> close, as on any subscription.</li>
   <li>These cases follow the server's resume code. Other answers of that code path can also come.</li>
 </ul>
@@ -313,9 +314,16 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 </ul>
 <h2 id="changes">Changes</h2>
 <ul>
-  <li id="switch-2026-12-01">2026-12-01: the oracle went from 2 feeds to 10. Read the 8 new feeds by the feed IDs in <a href="#contracts">the feed table</a>. The BTC/USDT and ETH/USDT feed IDs, their adapters and the contracts did not change. The config version and the config hash changed.</li>
-  <li id="redeploy-2026-11-26">2026-11-26: the feeds moved from USDC to USDT quotes, and the contracts were redeployed. Positions and round IDs started again at epoch 1, sequence 1. Drop every stored position, cursor and round ID from before that day, and subscribe without resume. A subscription that names a retired USDC feed ID gets <code>UnknownFeed</code>.</li>
-  <li id="cutover">2026-11-02 and 2026-10-26: the contracts were redeployed. Every contract from before these dates is halted.</li>
+  <li id="switch-2026-12-01">2026-12-01: the oracle went from 2 feeds to 10. The 8 new feed IDs are in <a href="#contracts">the feed table</a>. The BTC/USDT and ETH/USDT feed IDs, their adapters and the contracts did not change. The config version and hash changed: read both from the OracleAdmin, never from a saved copy (<a href="#verify">Verify</a> step 1).</li>
+  <li id="redeploy-2026-11-26">2026-11-26: the feeds moved from USDC to USDT quotes, and then the contracts were redeployed. What you must do:
+    <ul>
+      <li>Drop every stored position, cursor and round ID from before the redeploy of 2026-11-26, and subscribe without resume.</li>
+      <li>Replace the BTC/USDC and ETH/USDC feed IDs in every saved subscription with the BTC/USDT and ETH/USDT feed IDs. A subscribe frame that names a retired feed ID gets <code>UnknownFeed</code>, and that subscription does not start.</li>
+      <li>Positions and round IDs restarted at epoch 1, sequence 1, and the old stack also used epoch 1. A reused position can match an old report in every field except the signing domain, digest and signature. Tell an old report apart by its digest (<a href="#verify">Verify</a> step 2), not by its position.</li>
+      <li>An old adapter fails: a retired feed ID makes it revert with <code>NoDataPresent</code>. The BTC/USDT and ETH/USDT adapters deployed earlier on 2026-11-26 read the old OracleVerifier, so they refuse prices too.</li>
+    </ul>
+  </li>
+  <li id="cutover">2026-11-02 and 2026-10-26: the contracts were redeployed. Every contract from before these dates is halted or refuses prices.</li>
 </ul>
 </main>
 </body>
