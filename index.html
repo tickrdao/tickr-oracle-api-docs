@@ -229,7 +229,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 <p>Reads from the API and the OracleVerifier give <code>priceWad</code> with 18 decimals (see <a href="#prices">Prices</a>). An adapter returns 8 decimals.</p>
 <p>The adapters for the 9 new feeds are not deployed yet. Until then, read those feeds from the OracleVerifier with <code>getUsablePrice(feedId)</code>, or through the API.</p>
 <p>Eight of the 9 new feeds have three allowed venues: Binance, Bybit and OKX. A report for one of them can carry a price from two of its three venues, when the third has no usable quote at that moment. A VALID leaf always has at least two venues in <code>sourceMask</code>.</p>
-<p>KR200/USDT has two allowed venues, Hyperliquid and OKX, and a VALID leaf needs both. When either venue has no usable quote, its leaf is refused, and <code>getUsablePrice</code> reverts with <code>UnusableFeed</code>. Handle that revert. It happens more often in thin trading hours.</p>
+<p>KR200/USDT has two allowed venues, Hyperliquid and OKX, and a VALID leaf needs both. When either venue has no usable quote, its leaf is not VALID, and <code>getUsablePrice</code> reverts with <code>UnusableFeed</code>. Handle that revert. It happens more often at quiet market times.</p>
 <p>HYUNDAI/USDT, KSTR/USDT and KR200/USDT trade thinly at quiet market times. Then a read of any of them can be refused:</p>
 <ul>
   <li>The OracleVerifier reverts with <code>UnusableFeed</code> or <code>ExpiredReport</code>.</li>
@@ -316,7 +316,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 </ul>
 <h2 id="changes">Changes</h2>
 <ul>
-  <li id="config-v7">Config version 7 added KR200/USDT, with Hyperliquid and OKX as its venues. The other feed IDs, the adapters and the contracts did not change. The config version and hash changed: read both from the OracleAdmin (<a href="#verify">Verify</a> step 1).</li>
+  <li id="config-v7">Config version 7 added KR200/USDT, with Hyperliquid and OKX as its venues. The other feed IDs, the adapters and the contracts did not change. The config version and hash changed: read both from the OracleAdmin, never from a saved copy (<a href="#verify">Verify</a> step 1).</li>
   <li id="switch-2026-12-01">2026-12-01: the oracle went from 2 feeds to 10. The 8 new feed IDs are in <a href="#contracts">the feed table</a>. The BTC/USDT and ETH/USDT feed IDs, their adapters and the contracts did not change. The config version and hash changed: read both from the OracleAdmin, never from a saved copy (<a href="#verify">Verify</a> step 1).</li>
   <li id="redeploy-2026-11-26">2026-11-26: the feeds moved from USDC to USDT quotes, and then the contracts were redeployed. What changed and what to do:
     <ul>
