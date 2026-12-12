@@ -210,7 +210,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
   <tr><td>OracleAdmin</td><td><code>0x9198d659d0d90df331971dbc34a084feec9c9f6d</code></td><td>It holds the roles, the active epoch, the signer and the feed config.</td></tr>
   <tr><td>Signer</td><td><code>0xf78c522598a39d78e594a4815b2f4821d1cab79f</code></td><td>The report signer, <code>activeSigner()</code> on the OracleAdmin.</td></tr>
 </table>
-<p>All 10 feeds are quoted in USDT. Each feed gets a Chainlink-style AggregatorV3Adapter contract once it is deployed. </p>
+<p>All 11 feeds are quoted in USDT. Each feed gets a Chainlink-style AggregatorV3Adapter contract once it is deployed. </p>
 <p>The allowed venues are the venues whose quotes a report for that feed may use. The mask is <code>allowedSourceMask</code>: Binance is bit 0, Hyperliquid is bit 1, Bybit is bit 2 and OKX is bit 3.</p>
 <table>
   <tr><th>Feed</th><th>Feed ID</th><th>Decimals</th><th>Market type</th><th>Allowed venues</th><th>Adapter</th></tr>
@@ -224,11 +224,13 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
   <tr><td>KSTR/USDT</td><td><code>0x44bbe34a7646428a968da6e86d1c94f0c4720f62e3bb8d3cd6d345a8a9f1333c</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
   <tr><td>XAU/USDT</td><td><code>0x88f15bdda23653ca12d59ab049dfd959a272a5e783283d80df165db7142cf786</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
   <tr><td>CL/USDT</td><td><code>0x314229051c789053bc1eaedb35169afbbc1a05cb36a2072bd97c6965a74df795</code></td><td>8</td><td>perpetual futures</td><td>Binance, Bybit, OKX (mask 13)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
+  <tr><td>KR200/USDT</td><td><code>0x16fe9b2f19ebac5a2a84d76981676c5f86d18c8ffa53661317cbafafae5594b6</code></td><td>8</td><td>perpetual futures</td><td>Hyperliquid, OKX (mask 10)</td><td>Not deployed yet; follows in a second docs update.</td></tr>
 </table>
 <p>Reads from the API and the OracleVerifier give <code>priceWad</code> with 18 decimals (see <a href="#prices">Prices</a>). An adapter returns 8 decimals.</p>
-<p>The adapters for the 8 new feeds are not deployed yet. Until then, read those feeds from the OracleVerifier with <code>getUsablePrice(feedId)</code>, or through the API.</p>
-<p>Each of the 8 new feeds has three allowed venues: Binance, Bybit and OKX. A report for one of them can carry a price from two of its three venues, when the third has no usable quote at that moment. A VALID leaf always has at least two venues in <code>sourceMask</code>.</p>
-<p>HYUNDAI/USDT and KSTR/USDT trade thinly at quiet market times. Then a read of either feed can be refused:</p>
+<p>The adapters for the 9 new feeds are not deployed yet. Until then, read those feeds from the OracleVerifier with <code>getUsablePrice(feedId)</code>, or through the API.</p>
+<p>Eight of the 9 new feeds have three allowed venues: Binance, Bybit and OKX. A report for one of them can carry a price from two of its three venues, when the third has no usable quote at that moment. A VALID leaf always has at least two venues in <code>sourceMask</code>.</p>
+<p>KR200/USDT has two allowed venues, Hyperliquid and OKX, and a VALID leaf needs both. When either venue has no usable quote, its leaf is not VALID, and <code>getUsablePrice</code> reverts with <code>UnusableFeed</code>. Handle that revert. It happens more often at quiet market times.</p>
+<p>HYUNDAI/USDT, KSTR/USDT and KR200/USDT trade thinly at quiet market times. Then a read of any of them can be refused:</p>
 <ul>
   <li>The OracleVerifier reverts with <code>UnusableFeed</code> or <code>ExpiredReport</code>.</li>
   <li><code>GET /v1/reports/latest?feed_id=&lt;feed ID&gt;</code> or <code>GET /v1/onchain/&lt;feed ID&gt;</code> answers 404 with the error <code>NoUsableReport</code>.</li>
@@ -249,7 +251,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 <h3 id="read-a-new-feed">Read a new feed</h3>
 <p>A new feed needs only its feed ID, if you read BTC/USDT and ETH/USDT through the API or the OracleVerifier. If you read them through their adapters, read the new feeds through the API or the OracleVerifier until their adapters are deployed. The examples use NVDA/USDT. Any feed ID from the table works in its place.</p>
 <ul>
-  <li>REST: <code>GET /v1/feeds</code> lists all 10 feeds. Each entry has <code>feedId</code>, <code>status</code>, <code>allowedSourceMask</code>, <code>allowedReceiveOnlyMask</code> and <code>configVersion</code>.</li>
+  <li>REST: <code>GET /v1/feeds</code> lists all 11 feeds. Each entry has <code>feedId</code>, <code>status</code>, <code>allowedSourceMask</code>, <code>allowedReceiveOnlyMask</code> and <code>configVersion</code>.</li>
   <li>REST: <code>GET /v1/reports/latest?feed_id=0x00fb2525722467e3c0e0f096de9dd2d38f30812b38d395c83867e40e8e773ebd</code> returns the latest signed report for that feed.</li>
   <li>REST: <code>GET /v1/onchain/0x00fb2525722467e3c0e0f096de9dd2d38f30812b38d395c83867e40e8e773ebd</code> returns the state the OracleVerifier accepted for that feed.</li>
   <li>WebSocket: send a subscribe frame that names the new feed ID, alone or together with BTC/USDT and ETH/USDT, up to 32 feeds in one subscription. Leaves and labels cover only the subscribed feeds.</li>
@@ -263,7 +265,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
     "0x00fb2525722467e3c0e0f096de9dd2d38f30812b38d395c83867e40e8e773ebd"
   ]
 }</pre>
-<p>Check every report as <a href="#verify">Verify a report</a> says, with the signer, the chain ID and the OracleVerifier pinned from this page. A report for the 10-feed set has <code>feedCount</code> 10.</p>
+<p>Check every report as <a href="#verify">Verify a report</a> says, with the signer, the chain ID and the OracleVerifier pinned from this page. A report for the 11-feed set has <code>feedCount</code> 11.</p>
 
 <h2 id="ws-resume">Resume with a cursor from before the redeploy of 2026-11-26</h2>
 <p>The general resume frames are in the <a href="ws.html">WebSocket reference</a>.</p>
@@ -314,6 +316,7 @@ s42j2ier9WTYSCZxQP32KPFjc8rlQKQ=
 </ul>
 <h2 id="changes">Changes</h2>
 <ul>
+  <li id="config-v7">Config version 7 added KR200/USDT, with Hyperliquid and OKX as its venues. The other feed IDs, the adapters and the contracts did not change. The config version and hash changed: read both from the OracleAdmin, never from a saved copy (<a href="#verify">Verify</a> step 1).</li>
   <li id="switch-2026-12-01">2026-12-01: the oracle went from 2 feeds to 10. The 8 new feed IDs are in <a href="#contracts">the feed table</a>. The BTC/USDT and ETH/USDT feed IDs, their adapters and the contracts did not change. The config version and hash changed: read both from the OracleAdmin, never from a saved copy (<a href="#verify">Verify</a> step 1).</li>
   <li id="redeploy-2026-11-26">2026-11-26: the feeds moved from USDC to USDT quotes, and then the contracts were redeployed. What changed and what to do:
     <ul>
